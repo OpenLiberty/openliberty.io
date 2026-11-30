@@ -57,7 +57,10 @@ public final class Constants {
     public static final String API_SERVLET_PATH = "/api";
 
     // GITHUB
-    public static final String GITHUB_ISSUES_URL = "https://api.github.com/repos/OpenLiberty/open-liberty/issues?sort=update";
+    public static final String GITHUB_URL = "https://api.github.com";
     public static final String PAT_ENV_VARIABLE_NAME = "PAT";
+
+    // MAVEN CENTRAL SEARCH
+    public static final String SONATYPE_SEARCH_URL = "https://central.sonatype.com";
 
 }
