@@ -23,8 +23,11 @@ import io.openliberty.website.data.BuildData;
 import io.openliberty.website.data.LastUpdate;
 import io.openliberty.website.data.LatestReleases;
 
-import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import org.json.JSONArray;
 
 /**
@@ -36,25 +39,24 @@ import org.json.JSONArray;
 @RequestScoped
 public class OpenLibertyEndpoint extends Application {
 
-    private BuildsManager buildsManager;
-    private GitHubManager githubManager;
-    private MavenSearchClient mavenSearchClient;
+    @Inject private BuildsManager buildsManager;
+    @Inject private GitHubManager githubManager;
 
-    public OpenLibertyEndpoint() {
-    }
+    public String getJsonData(String jsonUrl) throws Exception{
+        URL url = new URL(jsonUrl);
+        HttpURLConnection con = (HttpURLConnection) url.openConnection();
+        con.setRequestMethod("GET");
 
-    @Inject
-    public OpenLibertyEndpoint(BuildsManager buildsManager, GitHubManager githubManager,
-                               @RestClient MavenSearchClient mavenSearchClient) {
-        this.buildsManager = buildsManager;
-        this.githubManager = githubManager;
-        this.mavenSearchClient = mavenSearchClient;
-    }
+        BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
+        String inputLine;
+        StringBuilder response = new StringBuilder();
 
-    private String getPluginVersion(String artifactId) {
-        String json = mavenSearchClient.search("g:io.openliberty.tools AND a:" + artifactId,
-                                               "gav", 20, "json", "v desc");
-        return parseJsonObject(new JSONObject(json));
+        while ((inputLine = in.readLine()) != null) {
+            response.append(inputLine);
+        }
+        in.close();
+        con.disconnect();
+		return parseJsonObject(new JSONObject(response.toString()));
     }
 
     private String parseJsonObject(JSONObject jsonObject) {
@@ -93,13 +95,15 @@ public class OpenLibertyEndpoint extends Application {
         return githubManager.getIssues();
     }
 
+    String mavenUrl="https://central.sonatype.com/solrsearch/select?q=g:io.openliberty.tools+AND+a:liberty-maven-plugin&core=gav&rows=20&wt=json&sort=v+desc";
+    String gradleUrl="https://central.sonatype.com/solrsearch/select?q=g:io.openliberty.tools+AND+a:liberty-gradle-plugin&core=gav&rows=20&wt=json&sort=v+desc";
     @GET
     @Produces({ "application/json" })
     @Path("start/plugin-versions")
     public Response getVersionFromJson() {
         try {
-            String mavenVersion=getPluginVersion("liberty-maven-plugin");
-            String gradleVersion=getPluginVersion("liberty-gradle-plugin");
+            String mavenVersion=getJsonData(mavenUrl);
+            String gradleVersion=getJsonData(gradleUrl);
 			return Response.ok(new JSONObject()
                                .put("mavenVersion", mavenVersion)
                                .put("gradleVersion", gradleVersion)
