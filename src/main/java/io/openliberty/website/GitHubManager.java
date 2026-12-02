@@ -11,9 +11,11 @@
 package io.openliberty.website;
 
 import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-
-import org.eclipse.microprofile.rest.client.inject.RestClient;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.client.ClientBuilder;
+import javax.ws.rs.client.Invocation.Builder;
+import javax.ws.rs.client.WebTarget;
+import javax.ws.rs.core.Response;
 
 /**
  * The GitHub manager fetches issues from GitHub and passes it back to the Open Liberty website
@@ -22,19 +24,18 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 @ApplicationScoped
 public class GitHubManager {
 
-    private GitHubClient client;
+    private Client client = null;
 
-    // Required by CDI for the normal-scoped bean proxy.
     public GitHubManager() {
-    }
-
-    @Inject
-    public GitHubManager(@RestClient GitHubClient client) {
-        this.client = client;
+        client = ClientBuilder.newClient();
     }
 
     public String getIssues() {
-        return client.getIssues("Basic " + System.getenv(Constants.PAT_ENV_VARIABLE_NAME), "update");
+        WebTarget target = client.target(Constants.GITHUB_ISSUES_URL);
+        Builder builder = target.request("application/json");
+        builder.header("Authorization", "Basic " + System.getenv(Constants.PAT_ENV_VARIABLE_NAME));
+        Response response = builder.get();
+        return response.readEntity(String.class);
     }
 
 }
